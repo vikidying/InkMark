@@ -17,7 +17,7 @@
     isDesktop: false,
     fontSize: Number(localStorage.getItem("inkmark.fontSize")) || 16.5,
     theme: localStorage.getItem("inkmark.theme") || "light",
-    widthMode: localStorage.getItem("inkmark.width") || "standard",
+    docWidth: localStorage.getItem("inkmark.docWidth") || "880px",
     sidebarCollapsed: localStorage.getItem("inkmark.sidebarCollapsed") === "1",
     findHits: [],
     findIdx: -1,
@@ -697,7 +697,7 @@
   // =========================================================================
   function applyPreferences() {
     document.documentElement.setAttribute("data-theme", state.theme);
-    document.documentElement.setAttribute("data-width", state.widthMode);
+    document.documentElement.style.setProperty("--doc-width", state.docWidth);
     document.documentElement.style.setProperty("--doc-font-size", `${state.fontSize}px`);
     appEl.classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
 
@@ -857,12 +857,76 @@
   });
 
   $("btnWidth").addEventListener("click", () => {
-    const order = ["narrow", "standard", "wide"];
-    const names = { narrow: "窄版心 (700px)", standard: "标准版心 (840px)", wide: "宽版心 (1100px)" };
-    state.widthMode = order[(order.indexOf(state.widthMode) + 1) % order.length];
-    localStorage.setItem("inkmark.width", state.widthMode);
+    const presets = [
+      { val: "720px", label: "窄版心 (720px)" },
+      { val: "880px", label: "标准版心 (880px)" },
+      { val: "1140px", label: "宽版心 (1140px)" },
+      { val: "100%", label: "全宽铺满 (100%)" },
+    ];
+    const curIdx = presets.findIndex((p) => p.val === state.docWidth);
+    const next = presets[(curIdx + 1) % presets.length];
+    state.docWidth = next.val;
+    localStorage.setItem("inkmark.docWidth", state.docWidth);
     applyPreferences();
-    showToast(names[state.widthMode], 1200);
+    showToast(next.label, 1200);
+  });
+
+  // Document reading area symmetric drag-resize (left & right edge handles)
+  const docStage = $("docStage");
+  let docResizing = false;
+  let docResizeSide = "right";
+  let docStartX = 0;
+  let docStartW = 880;
+  let activeEdgeEl = null;
+
+  document.querySelectorAll(".doc-edge").forEach((edgeEl) => {
+    edgeEl.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      docResizing = true;
+      docResizeSide = edgeEl.dataset.side || "right";
+      docStartX = e.clientX;
+      docStartW = docStage.getBoundingClientRect().width;
+      activeEdgeEl = edgeEl;
+      docStage.classList.add("dragging");
+      edgeEl.classList.add("active");
+      document.body.style.cursor = "ew-resize";
+    });
+
+    edgeEl.addEventListener("dblclick", () => {
+      state.docWidth = state.docWidth === "880px" ? "100%" : "880px";
+      localStorage.setItem("inkmark.docWidth", state.docWidth);
+      applyPreferences();
+      showToast(state.docWidth === "100%" ? "已切换全宽 (100%)" : "已恢复默认宽度 (880px)", 1200);
+    });
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    if (!docResizing) return;
+    const dx = docResizeSide === "right" ? (e.clientX - docStartX) : (docStartX - e.clientX);
+    const maxAvail = Math.max(560, scrollArea.clientWidth - 64);
+    const rawW = Math.round(docStartW + dx * 2);
+    if (rawW >= maxAvail - 18) {
+      state.docWidth = "100%";
+      document.documentElement.style.setProperty("--doc-width", "100%");
+      showToast("显示宽度：全宽 (100%)", 600);
+    } else {
+      const clamped = Math.max(540, Math.min(maxAvail, rawW));
+      state.docWidth = `${clamped}px`;
+      document.documentElement.style.setProperty("--doc-width", state.docWidth);
+      showToast(`显示宽度：${clamped} px`, 600);
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (!docResizing) return;
+    docResizing = false;
+    docStage.classList.remove("dragging");
+    if (activeEdgeEl) {
+      activeEdgeEl.classList.remove("active");
+      activeEdgeEl = null;
+    }
+    document.body.style.cursor = "";
+    localStorage.setItem("inkmark.docWidth", state.docWidth);
   });
 
   fileFilter.addEventListener("input", () => renderFileTree(fileFilter.value.trim().toLowerCase()));

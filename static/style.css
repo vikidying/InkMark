@@ -648,23 +648,91 @@ mark.find-hit.current {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 38px 36px 90px;
+  padding: 38px 32px 90px;
   scroll-behavior: smooth;
+  position: relative;
+}
+
+.doc-stage {
+  position: relative;
+  margin: 0 auto;
+  width: min(var(--doc-width, 880px), 100%);
+  min-height: calc(100% - 20px);
+  transition: width 0.16s ease;
+}
+
+.doc-stage.dragging {
+  transition: none;
+  user-select: none;
+}
+
+.doc-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  cursor: ew-resize;
+  z-index: 15;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.doc-edge-left { left: -22px; }
+.doc-edge-right { right: -22px; }
+
+.doc-edge::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: transparent;
+  border-radius: 2px;
+  transition: background 0.15s ease;
+}
+
+.doc-edge:hover::before,
+.doc-stage.dragging .doc-edge::before {
+  background: var(--accent-soft);
+}
+
+.doc-stage.dragging .doc-edge.active::before {
+  background: var(--accent);
+}
+
+.doc-edge-grip {
+  position: sticky;
+  top: 46vh;
+  width: 5px;
+  height: 44px;
+  border-radius: 99px;
+  background: var(--border-strong);
+  opacity: 0;
+  transition: opacity 0.16s ease, background 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+
+.doc-edge:hover .doc-edge-grip,
+.doc-stage.dragging .doc-edge-grip {
+  opacity: 0.9;
+}
+
+.doc-edge:hover .doc-edge-grip,
+.doc-stage.dragging .doc-edge.active .doc-edge-grip {
+  background: var(--accent);
+  transform: scaleX(1.25);
 }
 
 .markdown-body {
-  margin: 0 auto;
-  max-width: 840px;
+  width: 100%;
   font-size: var(--doc-font-size);
   line-height: var(--doc-line-height);
   color: var(--text-primary);
   word-wrap: break-word;
-  transition: max-width 0.2s ease;
 }
-
-[data-width="narrow"] .markdown-body { max-width: 700px; }
-[data-width="standard"] .markdown-body { max-width: 840px; }
-[data-width="wide"] .markdown-body { max-width: 1100px; }
 
 /* Welcome Card */
 .welcome-card {
@@ -1059,9 +1127,10 @@ mark.find-hit.current {
     background: #ffffff !important;
     color: #111827 !important;
   }
-  .sidebar, .resizer, .toolbar, .status-bar, .find-bar, .progress-bar, .exit-zen, .toast, .lightbox, .drop-overlay {
+  .sidebar, .resizer, .toolbar, .status-bar, .find-bar, .progress-bar, .exit-zen, .toast, .lightbox, .drop-overlay, .doc-edge {
     display: none !important;
   }
+  .doc-stage { width: 100% !important; }
   .app, .main-col, .scroll-area {
     display: block !important;
     height: auto !important;

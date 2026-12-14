@@ -129,13 +129,21 @@
 
       <!-- Reading Scroll Area -->
       <main id="scrollArea" class="scroll-area">
-        <article id="docContent" class="markdown-body">
-          <div class="welcome-card">
-            <h1>InkMark</h1>
-            <p>学术级 Markdown &amp; LaTeX 离线阅读器</p>
-            <p class="welcome-sub">支持拖拽 <code>.md</code> 文件到窗口、点击右上角「打开」，或在左侧文件树中切换文档。</p>
+        <div id="docStage" class="doc-stage">
+          <div class="doc-edge doc-edge-left" data-side="left" title="左右拖动调整正文宽度（双击恢复默认）">
+            <span class="doc-edge-grip"></span>
           </div>
-        </article>
+          <article id="docContent" class="markdown-body">
+            <div class="welcome-card">
+              <h1>InkMark</h1>
+              <p>学术级 Markdown &amp; LaTeX 离线阅读器</p>
+              <p class="welcome-sub">支持拖拽 <code>.md</code> 文件到窗口、点击右上角「打开」，或在左侧文件树中切换文档。</p>
+            </div>
+          </article>
+          <div class="doc-edge doc-edge-right" data-side="right" title="左右拖动调整正文宽度（双击恢复默认）">
+            <span class="doc-edge-grip"></span>
+          </div>
+        </div>
       </main>
 
       <!-- Subtle Status Bar -->
