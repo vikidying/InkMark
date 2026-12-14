@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-width="standard">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InkMark — Markdown &amp; LaTeX 阅读器</title>
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Top Reading Progress Line -->
+  <div id="progressBar" class="progress-bar"></div>
+
+  <!-- App Shell -->
+  <div id="app" class="app">
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <path d="M8 7h8M8 11h6"/>
+          </svg>
+          <span class="brand-name">InkMark</span>
+        </div>
+        <div class="sidebar-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="outline" title="文档大纲">大纲</button>
+          <button class="tab-btn" data-tab="files" title="本地文件树">文件</button>
+        </div>
+      </div>
+
+      <!-- Outline Pane -->
+      <div id="paneOutline" class="sidebar-pane active">
+        <div id="tocList" class="toc-list">
+          <div class="empty-hint">打开文档后自动生成大纲</div>
+        </div>
+      </div>
+
+      <!-- Files Pane -->
+      <div id="paneFiles" class="sidebar-pane">
+        <div class="files-toolbar">
+          <div class="folder-header">
+            <span id="folderTitle" class="folder-title" title="当前目录">目录</span>
+            <button id="btnPickFolder" class="mini-btn" title="切换工作目录 (Ctrl+Shift+O)">切换</button>
+          </div>
+          <input id="fileFilter" class="filter-input" type="text" placeholder="筛选 Markdown 文件..." autocomplete="off" />
+        </div>
+        <div id="fileTree" class="file-tree"></div>
+        <div class="recent-section">
+          <div class="section-label">最近打开</div>
+          <div id="recentList" class="recent-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Drag Resize Handle -->
+    <div id="resizer" class="resizer" title="拖动调整侧边栏宽度"></div>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Top Toolbar -->
+      <header id="toolbar" class="toolbar">
+        <div class="tb-left">
+          <button id="btnSidebar" class="icon-btn" title="显示/隐藏侧边栏 (Ctrl+\\)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
+          <button id="btnBack" class="icon-btn" title="后退" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button id="btnForward" class="icon-btn" title="前进" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="breadcrumb" id="breadcrumb">
+            <span id="bcFolder" class="bc-folder"></span>
+            <span id="bcSep" class="bc-sep">/</span>
+            <span id="bcFile" class="bc-file">未打开文档</span>
+            <span id="liveDot" class="live-dot" title="实时监听文件变更，保存后自动刷新"></span>
+          </div>
+        </div>
+
+        <div class="tb-right">
+          <button id="btnOpenFile" class="tb-pill" title="打开 Markdown 文件 (Ctrl+O)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>打开</span>
+          </button>
+
+          <button id="btnFind" class="icon-btn" title="文内查找 (Ctrl+F)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+
+          <div class="tb-divider"></div>
+
+          <div class="btn-group" title="调节字号">
+            <button id="btnFontDec" class="icon-btn" title="缩小字号">A-</button>
+            <button id="btnFontInc" class="icon-btn" title="增大字号">A+</button>
+          </div>
+
+          <button id="btnWidth" class="icon-btn" title="切换版心宽度（窄 / 标准 / 宽）">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+
+          <div class="theme-switcher" role="group" aria-label="主题切换">
+            <button class="theme-chip active" data-theme="light" title="雅白主题">雅白</button>
+            <button class="theme-chip" data-theme="paper" title="护眼纸质主题">纸质</button>
+            <button class="theme-chip" data-theme="dark" title="暗夜主题">暗夜</button>
+          </div>
+
+          <div class="tb-divider"></div>
+
+          <button id="btnPdf" class="icon-btn" title="导出 PDF / 打印 (Ctrl+P)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          </button>
+
+          <button id="btnZen" class="icon-btn" title="专注模式 (Esc 退出)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Floating In-Doc Search Bar -->
+      <div id="findBar" class="find-bar hidden">
+        <input id="findInput" type="text" placeholder="在文档中查找..." autocomplete="off" />
+        <span id="findCount" class="find-count">0/0</span>
+        <button id="findPrev" class="icon-btn" title="上一个 (Shift+Enter)">↑</button>
+        <button id="findNext" class="icon-btn" title="下一个 (Enter)">↓</button>
+        <button id="findClose" class="icon-btn" title="关闭 (Esc)">✕</button>
+      </div>
+
+      <!-- Reading Scroll Area -->
+      <main id="scrollArea" class="scroll-area">
+        <article id="docContent" class="markdown-body">
+          <div class="welcome-card">
+            <h1>InkMark</h1>
+            <p>学术级 Markdown &amp; LaTeX 离线阅读器</p>
+            <p class="welcome-sub">支持拖拽 <code>.md</code> 文件到窗口、点击右上角「打开」，或在左侧文件树中切换文档。</p>
+          </div>
+        </article>
+      </main>
+
+      <!-- Subtle Status Bar -->
+      <footer id="statusBar" class="status-bar">
+        <div class="st-left">
+          <span id="stPath" class="st-path">就绪</span>
+        </div>
+        <div class="st-right">
+          <span id="stMath">0 个公式</span>
+          <span class="st-sep">·</span>
+          <span id="stWords">0 字</span>
+          <span class="st-sep">·</span>
+          <span id="stReadTime">约 0 分钟</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Zen Exit Pill -->
+  <button id="btnExitZen" class="exit-zen hidden">退出专注模式 (Esc)</button>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Image Lightbox -->
+  <div id="lightbox" class="lightbox hidden">
+    <img id="lightboxImg" src="" alt="" />
+    <div id="lightboxCaption" class="lightbox-caption"></div>
+  </div>
+
+  <!-- Drag & Drop Overlay -->
+  <div id="dropOverlay" class="drop-overlay hidden">
+    <div class="drop-box">
+      <div class="drop-title">松开鼠标即可打开 Markdown 文档</div>
+      <div class="drop-sub">支持 LaTeX 数学公式、表格、代码高亮与 Mermaid 图表</div>
+    </div>
+  </div>
+
+  <!-- Chrome 87 / QtWebEngine 5.15 Polyfills -->
+  <script>
+    if (!Array.prototype.at) {
+      Array.prototype.at = function(n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return (n < 0 || n >= this.length) ? undefined : this[n]; };
+    }
+    if (!String.prototype.at) {
+      String.prototype.at = function(n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return (n < 0 || n >= this.length) ? undefined : this.charAt(n); };
+    }
+    if (!Object.hasOwn) {
+      Object.hasOwn = function(obj, prop) { return Object.prototype.hasOwnProperty.call(obj, prop); };
+    }
+  </script>
+  <!-- Offline Vendored Libraries -->
+  <script src="/vendor/marked.min.js"></script>
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/vendor/hljs/highlight.min.js"></script>
+  <script src="/vendor/mermaid.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
